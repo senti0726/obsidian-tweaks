@@ -1,0 +1,18 @@
+/*
+Dim the main body text from pure white to #A0A0A0 (OLED-friendly).
+Scoped to dark mode only — light mode keeps its dark-on-white contrast.
+
+Why --text-normal:
+  - Headings use --h1..--h6-color (coloured-headings.css), so they're untouched.
+  - Callout body text defers to var(--text-normal) (callout-customisation.css),
+    so it follows this automatically; callout accents use --callout-color.
+  - Blockquote text inherits --text-normal; its ">" marks use --text-muted.
+  - Links/accent use --link-color/--accent, and code uses --code-normal — all untouched.
+*/
+
+.theme-dark {
+    --text-normal: #A0A0A0;
+    /* Push secondary text darker so the hierarchy gap survives the dimmer normal. */
+    --text-muted: #808080;
+    --text-faint: #5A5A5A;
+}

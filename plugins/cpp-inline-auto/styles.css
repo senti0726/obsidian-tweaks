@@ -1,0 +1,272 @@
+/* =============================================================================
+ * styles.css  —  OLED true-black C++ code styling (bundled with the plugin)
+ *
+ * Obsidian auto-loads this file whenever the `cpp-inline-auto` plugin is
+ * enabled — there is nothing to turn on in Settings → Appearance. It was
+ * formerly the standalone `true-black-code` CSS snippet; it now ships with the
+ * plugin because the two are an inseparable pair (see below).
+ *
+ * IT'S STILL CONFIGURABLE: the plugin's settings tab toggles body classes and
+ * sets CSS variables that gate/parameterise the rules here —
+ *     .cpp-tb         → apply the true-black palette + backgrounds + font
+ *     .cpp-tb-active  → tint the active editor line
+ *     .cpp-tb-liga    → allow code-font ligatures (absent = ligatures off)
+ *     --cpp-bg        → the code surface colour        (default #000000)
+ *     --cpp-user-font → override the monospace stack   (default: stack below)
+ * The line-number RENDERING rules (§5, §6) are deliberately NOT gated by
+ * .cpp-tb: they are the CSS half of the plugin's line-number feature (already
+ * gated by its own toggles), so turning the palette off must not break numbers.
+ *
+ * DIVISION OF LABOUR:
+ *   - This stylesheet owns: backgrounds, the C++ TOKEN palette (both views),
+ *     inline-code look, the line-number gutter look, the active-line tint,
+ *     and the code font.
+ *   - The plugin (main.js) owns: inline token spans (.cpp-auto-inline in
+ *     Reading view, .cppt-* marks in Live Preview), reading-view numbered grid
+ *     rows (.cpp-cb-numbered), Live Preview line decorations (.cpp-cb-codeline),
+ *     and the body classes / CSS variables listed above.
+ *
+ * WHY EVERY TOKEN COLOUR IS DECLARED TWICE:
+ *   Two tokenizers emit different class names depending on the view —
+ *     • Reading view       → Prism.js    → .token.keyword, .token.comment, …
+ *     • Live Preview/Source → CodeMirror → .cm-keyword,   .cm-comment,   …
+ *   so each colour is mapped onto both sets.
+ * ========================================================================== */
+
+/* ----------------------------------------------------------------------------
+ * 1) THE OLED PALETTE  (always DEFINED; inert until applied by the rules below)
+ *    On a pure-black (#000000) OLED panel, fully-saturated primaries and pure
+ *    white "halate" — they bloom a halo and smear on scroll. Every value below
+ *    is deliberately desaturated/dimmed to avoid that. These custom properties
+ *    are harmless when unused, so they stay ungated — the APPLICATION rules
+ *    (§2-§4, §7) are what .cpp-tb / .cpp-tb-active switch on.
+ * -------------------------------------------------------------------------- */
+body {
+  --cpp-text:     #cccccc; /* base code text — NOT #fff, which smears on OLED   */
+  --cpp-comment:  #6f8e60; /* dim sage — legible but clearly recedes           */
+  --cpp-keyword:  #c08fc7; /* muted mauve — purple halos little on black       */
+  --cpp-string:   #cf9b86; /* warm clay — desaturated so it won't bloom        */
+  --cpp-number:   #b0c79f; /* soft pistachio                                   */
+  --cpp-function: #d6d29a; /* dim wheat — function calls/defs                  */
+  --cpp-type:     #59c2ab; /* teal — classes/builtins; teal is OLED-friendly   */
+  --cpp-variable: #93c7ee; /* pale sky — identifiers / members                 */
+  --cpp-constant: #5fb4e6; /* dimmed azure — pulled down from bright #4fc1ff   */
+  --cpp-operator: #c2c2c2; /* light grey, below pure white to kill glare       */
+  --cpp-punct:    #9a9a9a; /* dimmer grey — punctuation recedes                */
+  --cpp-preproc:  #c79b6e; /* amber — #include / #define directives            */
+
+  /* Line-number gutter: deliberately LOW-CONTRAST so it never fights the code. */
+  --cb-ln:         #424242; /* ~26% grey — present, not loud                   */
+  --cb-ln-divider: #242424; /* the vertical rule between gutter and code       */
+
+  /* Active line: barely lifted off black, faint cool tint — readable, subtle.  */
+  --cpp-activeline: #121317;
+}
+
+/* The theme itself: only in effect when the plugin adds .cpp-tb to <body>.
+ * --cpp-bg and --cpp-user-font are set by the plugin from settings; the
+ * fallbacks here are the defaults when those settings are left empty.          */
+body.cpp-tb {
+  --code-background: var(--cpp-bg, #000000);
+  /* Code font: JetBrains Mono if installed, else Cascadia Mono (ships on these
+   * Windows boxes), else Consolas, else the platform monospace.               */
+  --font-monospace: var(--cpp-user-font,
+                    'JetBrains Mono', 'JetBrainsMono Nerd Font',
+                    'Cascadia Mono', 'Consolas', ui-monospace, monospace);
+}
+
+/* Ligatures OFF unless the "Code font ligatures" setting adds .cpp-tb-liga.
+ * Kept independent of .cpp-tb: it's a code-font concern, not a palette one. */
+body:not(.cpp-tb-liga) .markdown-rendered code,
+body:not(.cpp-tb-liga) .markdown-rendered pre,
+body:not(.cpp-tb-liga) .markdown-source-view.mod-cm6 .cm-line {
+  font-variant-ligatures: none;
+  font-feature-settings: "liga" 0, "calt" 0;
+}
+
+/* ----------------------------------------------------------------------------
+ * 2) TRUE-BLACK BACKGROUNDS  (--cpp-bg, default #000000)
+ *    --code-background is what Obsidian/Minimal use for code surfaces in both
+ *    the editor and inline; setting it once (above) covers most cases, the
+ *    overrides below force the rest.
+ * -------------------------------------------------------------------------- */
+
+/* Reading-view fenced block */
+body.cpp-tb .markdown-rendered pre,
+body.cpp-tb .markdown-rendered pre > code {
+  background: var(--cpp-bg, #000000) !important;
+}
+
+/* Editor (Live Preview / Source) fenced block */
+body.cpp-tb .markdown-source-view.mod-cm6 .HyperMD-codeblock,
+body.cpp-tb .markdown-source-view.mod-cm6 pre.HyperMD-codeblock {
+  background: var(--cpp-bg, #000000) !important;
+}
+
+/* Inline code — true black, NO pill (no border/radius), both views. Scoped to
+ * markdown surfaces so we don't repaint <code> used in the app chrome. */
+body.cpp-tb .markdown-rendered :not(pre) > code {
+  background: var(--cpp-bg, #000000) !important;
+  border: none;
+  border-radius: 0;
+  padding: 0 0.2em;
+  font-family: var(--font-monospace);
+  font-size: 0.88em;
+}
+body.cpp-tb .markdown-source-view.mod-cm6 .cm-inline-code {
+  background: var(--cpp-bg, #000000) !important;
+  border: none;
+  font-family: var(--font-monospace);
+}
+
+/* ----------------------------------------------------------------------------
+ * 3) C++ TOKEN COLOURS — READING VIEW (Prism)
+ *    Under .markdown-rendered, so these colour fenced blocks AND the plugin's
+ *    auto-highlighted inline (.cpp-auto-inline). Plain neutral inline code has
+ *    no .token spans, so it stays neutral — that's how non-C++ inline is left
+ *    alone.
+ * -------------------------------------------------------------------------- */
+body.cpp-tb .markdown-rendered .token.comment,
+body.cpp-tb .markdown-rendered .token.prolog,
+body.cpp-tb .markdown-rendered .token.cdata,
+body.cpp-tb .markdown-rendered .token.doctype       { color: var(--cpp-comment) !important; font-style: italic; }
+body.cpp-tb .markdown-rendered .token.keyword,
+body.cpp-tb .markdown-rendered .token.boolean        { color: var(--cpp-keyword)  !important; }
+body.cpp-tb .markdown-rendered .token.string,
+body.cpp-tb .markdown-rendered .token.char,
+body.cpp-tb .markdown-rendered .token.attr-value     { color: var(--cpp-string)   !important; }
+body.cpp-tb .markdown-rendered .token.number         { color: var(--cpp-number)   !important; }
+body.cpp-tb .markdown-rendered .token.function,
+body.cpp-tb .markdown-rendered .token.function-definition { color: var(--cpp-function) !important; }
+body.cpp-tb .markdown-rendered .token.class-name,
+body.cpp-tb .markdown-rendered .token.builtin        { color: var(--cpp-type)     !important; }
+body.cpp-tb .markdown-rendered .token.constant,
+body.cpp-tb .markdown-rendered .token.symbol         { color: var(--cpp-constant) !important; }
+body.cpp-tb .markdown-rendered .token.variable,
+body.cpp-tb .markdown-rendered .token.property       { color: var(--cpp-variable) !important; }
+body.cpp-tb .markdown-rendered .token.operator       { color: var(--cpp-operator) !important; background: transparent !important; }
+body.cpp-tb .markdown-rendered .token.punctuation    { color: var(--cpp-punct)    !important; }
+/* Prism's cpp grammar tags preprocessor lines as .macro / .directive */
+body.cpp-tb .markdown-rendered .token.macro,
+body.cpp-tb .markdown-rendered .token.macro .directive,
+body.cpp-tb .markdown-rendered .token.directive,
+body.cpp-tb .markdown-rendered .token.directive-hash { color: var(--cpp-preproc)  !important; }
+/* Prism's bash grammar aliases shebangs (#!/bin/bash) and file-descriptor
+ * redirects (2>&1) to .important -- same preproc amber, for asm/shell blocks */
+body.cpp-tb .markdown-rendered .token.important    { color: var(--cpp-preproc)  !important; }
+
+/* ----------------------------------------------------------------------------
+ * 4) C++ TOKEN COLOURS — EDITOR (CodeMirror)
+ *    Scoped to .HyperMD-codeblock so prose in Live Preview (which also uses
+ *    .cm-* classes for headings/links) is NOT recoloured. CodeMirror's
+ *    tokenizer is coarser than Prism, so this mapping is best-effort.
+ * -------------------------------------------------------------------------- */
+body.cpp-tb .markdown-source-view.mod-cm6 .HyperMD-codeblock .cm-comment   { color: var(--cpp-comment)  !important; font-style: italic; }
+body.cpp-tb .markdown-source-view.mod-cm6 .HyperMD-codeblock .cm-keyword   { color: var(--cpp-keyword)  !important; }
+body.cpp-tb .markdown-source-view.mod-cm6 .HyperMD-codeblock .cm-string,
+body.cpp-tb .markdown-source-view.mod-cm6 .HyperMD-codeblock .cm-string-2  { color: var(--cpp-string)   !important; }
+body.cpp-tb .markdown-source-view.mod-cm6 .HyperMD-codeblock .cm-number    { color: var(--cpp-number)   !important; }
+body.cpp-tb .markdown-source-view.mod-cm6 .HyperMD-codeblock .cm-def       { color: var(--cpp-function) !important; }
+body.cpp-tb .markdown-source-view.mod-cm6 .HyperMD-codeblock .cm-type,
+body.cpp-tb .markdown-source-view.mod-cm6 .HyperMD-codeblock .cm-builtin   { color: var(--cpp-type)     !important; }
+body.cpp-tb .markdown-source-view.mod-cm6 .HyperMD-codeblock .cm-atom      { color: var(--cpp-constant) !important; }
+body.cpp-tb .markdown-source-view.mod-cm6 .HyperMD-codeblock .cm-variable,
+body.cpp-tb .markdown-source-view.mod-cm6 .HyperMD-codeblock .cm-variable-2,
+body.cpp-tb .markdown-source-view.mod-cm6 .HyperMD-codeblock .cm-property  { color: var(--cpp-variable) !important; }
+body.cpp-tb .markdown-source-view.mod-cm6 .HyperMD-codeblock .cm-operator  { color: var(--cpp-operator) !important; }
+body.cpp-tb .markdown-source-view.mod-cm6 .HyperMD-codeblock .cm-meta      { color: var(--cpp-preproc)  !important; }
+
+/* Base (untokenised) code text in both views */
+body.cpp-tb .markdown-rendered pre > code,
+body.cpp-tb .markdown-rendered .cpp-auto-inline { color: var(--cpp-text); }
+
+/* ----------------------------------------------------------------------------
+ * 4b) INLINE CODE TOKEN COLOURS — LIVE PREVIEW
+ *     The plugin adds CM6 mark decorations with .cppt-* classes over inline
+ *     `code` token ranges while editing (Reading view uses Prism .token.*
+ *     instead). Same palette, different class names because it's a different
+ *     code path.
+ * -------------------------------------------------------------------------- */
+body.cpp-tb .markdown-source-view.mod-cm6 .cppt-comment  { color: var(--cpp-comment)  !important; font-style: italic; }
+body.cpp-tb .markdown-source-view.mod-cm6 .cppt-keyword  { color: var(--cpp-keyword)  !important; }
+body.cpp-tb .markdown-source-view.mod-cm6 .cppt-string   { color: var(--cpp-string)   !important; }
+body.cpp-tb .markdown-source-view.mod-cm6 .cppt-number   { color: var(--cpp-number)   !important; }
+body.cpp-tb .markdown-source-view.mod-cm6 .cppt-function { color: var(--cpp-function) !important; }
+body.cpp-tb .markdown-source-view.mod-cm6 .cppt-type     { color: var(--cpp-type)     !important; }
+body.cpp-tb .markdown-source-view.mod-cm6 .cppt-constant { color: var(--cpp-constant) !important; }
+body.cpp-tb .markdown-source-view.mod-cm6 .cppt-variable { color: var(--cpp-variable) !important; }
+body.cpp-tb .markdown-source-view.mod-cm6 .cppt-operator { color: var(--cpp-operator) !important; }
+body.cpp-tb .markdown-source-view.mod-cm6 .cppt-punct    { color: var(--cpp-punct)    !important; }
+body.cpp-tb .markdown-source-view.mod-cm6 .cppt-preproc  { color: var(--cpp-preproc)  !important; }
+
+/* ----------------------------------------------------------------------------
+ * 5) LINE NUMBERS — READING VIEW  (UNGATED: CSS half of the plugin feature)
+ *    The plugin rewrites each fenced <code> into a flat grid of number/text
+ *    pairs:
+ *      <code class="cpp-cb-numbered">          (display:grid, 2 columns)
+ *        <span class="cpp-cb-lineno"></span>   <span class="cpp-cb-line-text">…</span>
+ *        <span class="cpp-cb-lineno"></span>   <span class="cpp-cb-line-text">…</span>
+ *    The number itself is a CSS counter, so it never copies with the code.
+ * -------------------------------------------------------------------------- */
+.markdown-rendered code.cpp-cb-numbered {
+  display: grid;                          /* ONE grid for the whole block, so   */
+  grid-template-columns: max-content 1fr; /* the number column is a shared width */
+  column-gap: 0.8em;                      /* across every row -> aligned divider */
+  counter-reset: cppln;
+  padding: 0;
+}
+.markdown-rendered .cpp-cb-numbered .cpp-cb-lineno {
+  counter-increment: cppln;
+  text-align: right;
+  padding-right: 0.8em;
+  color: var(--cb-ln) !important;
+  border-right: 1px solid var(--cb-ln-divider);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;                    /* never break "10" across two rows */
+  -webkit-user-select: none;
+  user-select: none;
+}
+.markdown-rendered .cpp-cb-numbered .cpp-cb-lineno::before { content: counter(cppln); }
+/* Long lines wrap inside the code column (1fr), never into the number column. */
+.markdown-rendered .cpp-cb-numbered .cpp-cb-line-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* ----------------------------------------------------------------------------
+ * 6) LINE NUMBERS — LIVE PREVIEW  (UNGATED: CSS half of the plugin feature)
+ *    The plugin adds a line decoration (.cpp-cb-codeline, with the number in
+ *    data-ln) to every fenced-code line. We turn it into a fixed-width padding
+ *    gutter: the line gets padding-left so its text — INCLUDING soft-wrapped
+ *    rows — starts past the gutter, and the number rides in an absolutely-
+ *    positioned ::before whose width and divider don't move with digit count.
+ *    Numbers are CSS content (attr), so they don't copy. Prose is untouched.
+ * -------------------------------------------------------------------------- */
+.markdown-source-view.mod-cm6 .cm-line.cpp-cb-codeline {
+  position: relative;
+  padding-left: 4.6ch !important;
+}
+.markdown-source-view.mod-cm6 .cm-line.cpp-cb-codeline::before {
+  content: attr(data-ln);
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 100%;                     /* full-height divider, even on wrapped lines */
+  width: 3ch;                       /* fixed: holds up to 3 digits, never shifts  */
+  padding-right: 0.5ch;
+  border-right: 1px solid var(--cb-ln-divider);
+  color: var(--cb-ln);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  -webkit-user-select: none;
+  user-select: none;
+  pointer-events: none;
+}
+
+/* ----------------------------------------------------------------------------
+ * 7) ACTIVE-LINE HIGHLIGHT (editor only — reading view has no active line).
+ *    Gated by .cpp-tb-active (the "Highlight active line" setting).
+ * -------------------------------------------------------------------------- */
+body.cpp-tb-active .markdown-source-view.mod-cm6 .HyperMD-codeblock.cm-active {
+  background: var(--cpp-activeline) !important;
+}

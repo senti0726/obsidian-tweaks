@@ -1,0 +1,7 @@
+# Plugin runtime state — personal settings, never publish
+data.json
+# Upstream bundles the patch scripts operate on
+patches/*/main.js
+patches/*/main.js.orig
+patches/*/styles.css
+patches/*/styles.css.orig

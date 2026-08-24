@@ -1,0 +1,1 @@
+<span class="ts"><% tp.date.now("HH:mm") %></span>

@@ -1,0 +1,10 @@
+{
+  "id": "corner-hider-trigger",
+  "name": "Corner Hider Trigger",
+  "version": "1.0.0",
+  "minAppVersion": "1.0.0",
+  "description": "Move the cursor into a screen corner of the Obsidian window to run a set of commands (toggle left sidebar + Hider 'everything').",
+  "author": "senti0726",
+  "isDesktopOnly": true,
+  "authorUrl": "https://github.com/senti0726/obsidian-tweaks"
+}

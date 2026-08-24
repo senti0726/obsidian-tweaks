@@ -1,0 +1,10 @@
+{
+  "id": "vim-display-line-fix",
+  "name": "Vim Display Line Fix",
+  "version": "1.0.0",
+  "minAppVersion": "1.0.0",
+  "description": "Stops the vim cursor getting stuck when j/k are mapped to gj/gk. Gives Obsidian's display-line motion a logical-line fallback for when its pixel probe fails.",
+  "author": "senti0726",
+  "isDesktopOnly": true,
+  "authorUrl": "https://github.com/senti0726/obsidian-tweaks"
+}

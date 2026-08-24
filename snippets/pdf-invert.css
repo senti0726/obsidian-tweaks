@@ -1,0 +1,32 @@
+/* INVERT PDF DOCUMENTS (dark mode only) */
+/* Only the rendered page canvas is inverted, not the toolbar or the      */
+/* invisible text layer -- so text selection, search and links still work. */
+/* invert(1) flips black<->white, hue-rotate(180deg) puts the colours back */
+/* the right way round (blue highlights stay blue instead of going orange).*/
+
+.theme-dark .pdf-viewer .canvasWrapper canvas,
+.theme-dark .pdf-embed .canvasWrapper canvas,
+.theme-dark .pdf-thumbnail-view canvas {
+    filter: invert(1) hue-rotate(180deg);
+}
+
+/* The page element itself paints white behind the canvas -- kill it so the  */
+/* margins and the gaps between pages don't flash white while scrolling.     */
+.theme-dark .pdf-viewer .page,
+.theme-dark .pdf-embed .page {
+    background-color: var(--background-primary) !important;
+    box-shadow: none;
+}
+
+/* Container behind the pages */
+.theme-dark .pdf-viewer-container,
+.theme-dark .pdf-content-container {
+    background-color: var(--background-secondary);
+}
+
+/* Annotation popups / form widgets are real HTML on top of the canvas, so  */
+/* they are NOT inverted above -- invert them back so they stay readable.   */
+.theme-dark .pdf-viewer .annotationLayer section,
+.theme-dark .pdf-embed .annotationLayer section {
+    mix-blend-mode: normal;
+}

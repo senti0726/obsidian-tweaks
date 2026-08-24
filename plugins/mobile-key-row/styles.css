@@ -1,0 +1,220 @@
+/* Mobile Key Row -- Tokyo Night on true black.
+ *
+ * The bar itself is #000000, which on the OLED panel is genuinely off
+ * pixels, so the row reads as keys floating over nothing rather than as
+ * a slab bolted to the bottom of the screen.
+ *
+ * Keys are colour-coded by role: that is ricing, but it is also the
+ * fastest way to find esc without reading the labels.
+ * Override any variable below in a vault CSS snippet. */
+
+.mkr-bar {
+  /* Tokyo Night */
+  --mkr-bg: #000000;
+  --mkr-key-top: #14151f;
+  --mkr-key-bottom: #0b0c12;
+  --mkr-border: #222436;
+  --mkr-fg: #a9b1d6;
+  --mkr-fg-dim: #565f89;
+  --mkr-blue: #7aa2f7;
+  --mkr-cyan: #7dcfff;
+  --mkr-purple: #bb9af7;
+  --mkr-orange: #ff9e64;
+  --mkr-green: #9ece6a;
+
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: var(--layer-status-bar, 15);
+
+  display: none;
+  flex-direction: column;
+  gap: 4px;
+
+  padding: 5px 6px calc(5px + env(safe-area-inset-bottom, 0px));
+  background: var(--mkr-bg);
+
+  /* A hairline rather than a border, and a deep shadow above it, so the
+   * bar separates from the note without drawing a hard line. */
+  box-shadow:
+    inset 0 1px 0 0 var(--mkr-border),
+    0 -10px 24px -6px rgba(0, 0, 0, 0.95);
+
+  /* Nothing here should ever be a text selection or a long-press context
+   * menu -- both fight with the editor's own selection. */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.mkr-bar.is-visible {
+  display: flex;
+}
+
+/* Lifted clear of the screen edge by the keyboard, so the gesture-nav
+ * safe area below is no longer ours to reserve. */
+.mkr-bar.is-lifted {
+  padding-bottom: 5px;
+}
+
+/* Edge fades, hinting that the row scrolls when it overflows. Drawn on
+ * the bar rather than the scroller so they stay put while it scrolls. */
+.mkr-bar::before,
+.mkr-bar::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 14px;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.mkr-bar::before {
+  left: 0;
+  background: linear-gradient(to right, var(--mkr-bg), transparent);
+}
+
+.mkr-bar::after {
+  right: 0;
+  background: linear-gradient(to left, var(--mkr-bg), transparent);
+}
+
+.mkr-row {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
+
+.mkr-row::-webkit-scrollbar {
+  display: none;
+}
+
+.mkr-key {
+  flex: 1 0 auto;
+  min-width: 40px;
+  height: var(--mkr-key-height, 40px);
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 0 9px;
+  border: 1px solid var(--mkr-border);
+  border-radius: 9px;
+  background: linear-gradient(to bottom, var(--mkr-key-top), var(--mkr-key-bottom));
+
+  /* Top-edge highlight and a drop shadow: the keycap look, kept very
+   * quiet so it survives being on true black. */
+  box-shadow:
+    inset 0 1px 0 0 rgba(192, 202, 245, 0.07),
+    0 1px 2px 0 rgba(0, 0, 0, 0.9);
+
+  color: var(--mkr-fg);
+  font-family: var(--font-monospace);
+  font-size: var(--mkr-font-size, 14px);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+
+  cursor: pointer;
+  transition:
+    background-color 70ms ease,
+    border-color 70ms ease,
+    color 70ms ease,
+    transform 70ms ease;
+}
+
+.mkr-key-wide {
+  min-width: 54px;
+}
+
+/* ---- roles ------------------------------------------------------- */
+
+/* esc is the whole reason this row exists; it gets the warm accent. */
+.mkr-role-esc {
+  color: var(--mkr-orange);
+  border-color: color-mix(in srgb, var(--mkr-orange) 26%, var(--mkr-border));
+}
+
+/* Arrows and paging: cool, and visually one block. */
+.mkr-role-nav {
+  color: var(--mkr-cyan);
+}
+
+/* tab / enter / backspace: present, but not competing for attention. */
+.mkr-role-edit {
+  color: var(--mkr-fg-dim);
+}
+
+.mkr-role-cmd {
+  color: var(--mkr-green);
+}
+
+/* Idle modifiers sit slightly recessed, so armed state reads as "lit". */
+.mkr-role-mod {
+  color: var(--mkr-blue);
+  background: linear-gradient(to bottom, #101119, #08090e);
+}
+
+/* ---- pressed ----------------------------------------------------- */
+
+.mkr-key.is-pressed {
+  transform: translateY(1px) scale(0.96);
+  background: #2a2f45;
+  border-color: #3b4261;
+  box-shadow: inset 0 1px 3px 0 rgba(0, 0, 0, 0.6);
+}
+
+/* ---- sticky modifier state --------------------------------------- */
+
+/* One-shot: outlined and glowing. Applies to the next key, then clears. */
+.mkr-key-mod.is-armed {
+  color: var(--mkr-blue);
+  border-color: var(--mkr-blue);
+  background: color-mix(in srgb, var(--mkr-blue) 16%, #0b0c12);
+  box-shadow:
+    inset 0 1px 0 0 rgba(192, 202, 245, 0.1),
+    0 0 0 1px color-mix(in srgb, var(--mkr-blue) 40%, transparent),
+    0 0 12px -2px var(--mkr-blue);
+}
+
+/* Locked: filled solid. Stays until tapped again. */
+.mkr-key-mod.is-locked {
+  color: #000000;
+  border-color: var(--mkr-purple);
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--mkr-purple) 92%, #ffffff),
+    var(--mkr-purple)
+  );
+  font-weight: 700;
+  box-shadow: 0 0 14px -3px var(--mkr-purple);
+}
+
+/* ---- editor ------------------------------------------------------- */
+
+/* Scroll room so the row never covers the line being typed on. */
+body.mkr-on .markdown-source-view .cm-scroller,
+body.mkr-on .markdown-reading-view .markdown-preview-view {
+  padding-bottom: var(--mkr-total-height, 48px);
+}
+
+/* ---- settings tab ------------------------------------------------- */
+
+.mkr-setting-keys {
+  display: block;
+}
+
+.mkr-setting-keys .setting-item-control {
+  width: 100%;
+  justify-content: stretch;
+}

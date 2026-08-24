@@ -1,0 +1,10 @@
+{
+  "id": "cpp-inline-auto",
+  "name": "C++ Inline Auto-Highlight",
+  "version": "1.3.0",
+  "minAppVersion": "1.0.0",
+  "description": "Auto-highlights untagged inline `code` as C++/asm/shell in your C++ note folders (Reading view + Live Preview), highlights asm/shell fenced blocks in both views, and adds per-block line numbers to fenced code. Replaces Codeblock Customizer.",
+  "author": "senti0726",
+  "isDesktopOnly": false,
+  "authorUrl": "https://github.com/senti0726/obsidian-tweaks"
+}

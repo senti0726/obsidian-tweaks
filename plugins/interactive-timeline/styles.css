@@ -1,0 +1,304 @@
+/* Interactive Timeline — strip + branching layout.
+   Colors come from Obsidian theme variables for light/dark compatibility. */
+
+.itl-root {
+  --itl-cell-w: 132px;
+  --itl-strip-h: 38px;
+  --itl-bleed: 24px; /* gutter kept on each side when breaking out full-width */
+  --itl-card-accent: var(--interactive-accent);
+  margin: 0.5em 0;
+  color: var(--text-normal);
+}
+
+/* ---- Full-width breakout --------------------------------------------------
+   By default Obsidian constrains note content to the "readable line width", so
+   the strip would only scroll within that narrow column. We make the note's
+   scroll container a query container and size the timeline to it, so the strip
+   spans the whole pane (like a board view) while surrounding text stays
+   readable. `cqw` tracks the pane — not the viewport — so open sidebars don't
+   throw the math off. Scoped via :has() to notes that actually contain a
+   timeline, so containment side-effects never touch ordinary notes. */
+.markdown-preview-view:has(.itl-root),
+.markdown-source-view:has(.itl-root) .cm-scroller {
+  container-type: inline-size;
+}
+
+.itl-root {
+  width: calc(100cqw - 2 * var(--itl-bleed));
+  margin-left: calc((100cqw - 2 * var(--itl-bleed) - 100%) / -2);
+}
+
+/* ---- Header / month nav ---------------------------------------------- */
+
+.itl-header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75em;
+  margin-bottom: 0.5em;
+}
+
+.itl-title {
+  font-weight: 600;
+  font-size: 1.1em;
+}
+
+.itl-nav {
+  cursor: pointer;
+  user-select: none;
+  padding: 0 0.4em;
+  border-radius: var(--radius-s);
+  color: var(--text-muted);
+  font-size: 1.3em;
+  line-height: 1;
+}
+
+.itl-nav:hover {
+  color: var(--text-normal);
+  background: var(--background-modifier-hover);
+}
+
+/* ---- Scroll viewport + strip track ----------------------------------- */
+
+.itl-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.5em 0;
+  scroll-snap-type: x proximity;
+  cursor: grab;
+}
+
+/* While drag-scrolling: show the grabbing cursor, suppress text selection, and
+   drop scroll-snap so the strip tracks the pointer smoothly. */
+.itl-scroll.itl-dragging {
+  cursor: grabbing;
+  scroll-snap-type: none;
+  user-select: none;
+}
+
+/* A 3-row grid (cards-above / cell / below) shared by every day column via
+   subgrid, so all date cells land on one centered spine and the above/below
+   bands size to the tallest stack across the whole strip — no clipping, no
+   per-day drift. The middle row is the fixed-height cell strip. */
+.itl-track {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: var(--itl-cell-w);
+  grid-template-rows: minmax(var(--itl-strip-h), auto) var(--itl-strip-h) minmax(var(--itl-strip-h), auto);
+  width: max-content;
+  min-width: 100%;
+}
+
+/* ---- One day column -------------------------------------------------- */
+
+.itl-day {
+  display: grid;
+  grid-row: 1 / -1;
+  grid-template-rows: subgrid;
+  scroll-snap-align: start;
+}
+
+/* The contiguous day box: edge-to-edge so the row of cells reads as one
+   strip. A single shared border between neighbours. */
+.itl-cell {
+  height: var(--itl-strip-h);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: var(--background-secondary);
+  border: 1px solid var(--divider-color);
+  border-left: none;
+  position: relative;
+}
+
+.itl-day:first-child .itl-cell {
+  border-left: 1px solid var(--divider-color);
+}
+
+.itl-cell-dom {
+  font-weight: 600;
+  font-size: 0.95em;
+  line-height: 1.1;
+}
+
+.itl-cell-label {
+  font-size: 0.7em;
+  color: var(--text-muted);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0 2px;
+}
+
+/* Clickable day cells: anchor affordance for opening the daily note. */
+.itl-cell--link {
+  cursor: pointer;
+}
+
+.itl-cell--link:hover {
+  background: var(--background-modifier-hover);
+}
+
+.itl-day--today .itl-cell {
+  background: var(--background-modifier-hover);
+  box-shadow: inset 0 0 0 2px var(--interactive-accent);
+}
+
+/* Future days: empty, muted, no branches. */
+.itl-day--future .itl-cell {
+  background: var(--background-primary);
+}
+
+.itl-day--future .itl-cell-dom {
+  color: var(--text-faint);
+  font-weight: 400;
+}
+
+/* ---- Card stacks above / below --------------------------------------- */
+
+.itl-cards {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 0 6px;
+  /* Each band fills its subgrid row (set on .itl-track); cards stack within. */
+  min-height: var(--itl-strip-h);
+}
+
+/* Above the strip the nearest card sits closest to the cell, so reverse the
+   stack (first achievement renders at the bottom) and pin it to the bottom so
+   it always touches the spine; chained cards grow upward. In a column-reverse
+   flow the main-start edge is the bottom, so `flex-start` packs toward the
+   spine — `flex-end` would float the stack up and leave a gap. */
+.itl-cards-above {
+  justify-content: flex-start;
+  flex-direction: column-reverse;
+}
+
+.itl-cards-below {
+  justify-content: flex-start;
+}
+
+/* ---- A single achievement card --------------------------------------- */
+
+.itl-card {
+  position: relative;
+  width: 100%;
+  background: var(--background-primary);
+  border: 1px solid var(--divider-color);
+  border-left: 3px solid var(--itl-card-accent);
+  border-radius: var(--radius-s);
+  padding: 6px 8px;
+  font-size: 0.82em;
+  line-height: 1.35;
+  box-shadow: var(--shadow-s);
+}
+
+.itl-card-body > :first-child {
+  margin-top: 0;
+}
+
+.itl-card-body > :last-child {
+  margin-bottom: 0;
+}
+
+.itl-card-body p {
+  margin: 0;
+}
+
+.itl-card-detail {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px dashed var(--divider-color);
+  color: var(--text-muted);
+  font-size: 0.95em;
+}
+
+.itl-card-detail p {
+  margin: 0;
+}
+
+/* ---- Connectors (card → strip, and chaining) ------------------------- */
+
+.itl-connector {
+  position: absolute;
+  left: 50%;
+  width: 2px;
+  height: 6px;
+  background: var(--itl-card-accent);
+  transform: translateX(-50%);
+}
+
+.itl-cards-above .itl-card .itl-connector {
+  bottom: -6px;
+}
+
+.itl-cards-below .itl-card .itl-connector {
+  top: -6px;
+}
+
+/* ---- Tag chips ------------------------------------------------------- */
+
+.itl-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 5px;
+}
+
+.itl-tag {
+  font-size: 0.85em;
+  line-height: 1.4;
+  padding: 0 6px;
+  border-radius: 999px;
+  color: var(--itl-card-accent);
+  border: 1px solid var(--itl-card-accent);
+  background: transparent;
+  white-space: nowrap;
+}
+
+/* ---- Empty state / hints / warnings ---------------------------------- */
+
+.itl-error {
+  padding: 0.75em 1em;
+  border-left: 3px solid var(--text-error);
+  background: var(--background-secondary);
+  border-radius: var(--radius-s);
+}
+
+.itl-error-title {
+  font-weight: 600;
+}
+
+.itl-error-hint {
+  color: var(--text-muted);
+  font-size: 0.85em;
+  margin-top: 2px;
+}
+
+.itl-hint {
+  margin-bottom: 0.5em;
+  padding: 0.4em 0.75em;
+  font-size: 0.85em;
+  color: var(--text-muted);
+  background: var(--background-secondary);
+  border-radius: var(--radius-s);
+}
+
+.itl-warnings {
+  margin-top: 0.5em;
+  font-size: 0.8em;
+  color: var(--text-muted);
+}
+
+.itl-warnings summary {
+  cursor: pointer;
+}
+
+.itl-warnings ul {
+  margin: 0.25em 0 0;
+  padding-left: 1.25em;
+}

@@ -1,0 +1,333 @@
+/* =========================================================================
+   cheatsheet-print.css
+   Dense, multi-column layout for Obsidian's "Export to PDF".
+
+   Only affects PDF export (everything is scoped to .print / @media print),
+   so your normal reading view is untouched.
+
+   Turn it on:  Settings -> Appearance -> CSS snippets -> cheatsheet-print
+   Turn it off again after exporting, or every PDF you make will be tiny.
+
+   Export with:  page size A4 (or Letter), Downscale = 100%,
+                 "Include filename as title" UNCHECKED.
+   ========================================================================= */
+
+
+/* -------------------------------------------------------------------------
+   1. THE THREE DIALS.  Change these numbers, re-export, look, repeat.
+      - cs-cols : how many text columns per page (2 = readable, 4 = brutal)
+      - cs-size : base text size in points (6pt is about the smallest a
+                  person can still read under exam-room lighting)
+      - cs-lead : line spacing multiplier (1.05 is very tight, 1.3 is airy)
+   ---------------------------------------------------------------------- */
+.print {
+  --cs-cols: 3;
+  --cs-size: 6.2pt;
+  --cs-lead: 1.15;
+  --cs-gap: 3.5mm;      /* space between columns */
+  --cs-rule: 0.3pt solid #bbb;   /* vertical hairline between columns */
+}
+
+/* Paper margins. 5mm is about as close to the edge as most printers go. */
+@page {
+  margin: 5mm;
+}
+
+
+/* -------------------------------------------------------------------------
+   2. Strip Obsidian's page furniture and its reading-width limit.
+   ---------------------------------------------------------------------- */
+.print,
+.print .markdown-preview-view,
+.print .markdown-rendered {
+  padding: 0 !important;
+  margin: 0 !important;
+  max-width: none !important;
+  width: 100% !important;
+  background: #fff !important;
+  color: #000 !important;
+}
+
+.print .markdown-preview-sizer,
+.print .markdown-preview-section {
+  padding: 0 !important;
+  margin: 0 !important;
+  max-width: none !important;
+  width: 100% !important;
+}
+
+/* Filename banner, frontmatter box, fold arrows, edit blocks, backlinks. */
+.print .mod-header,
+.print .mod-footer,
+.print .inline-title,
+.print .frontmatter,
+.print .frontmatter-container,
+.print .metadata-container,
+.print .collapse-indicator,
+.print .heading-collapse-indicator,
+.print .embedded-backlinks,
+.print .markdown-preview-sizer > div:empty {
+  display: none !important;
+}
+
+
+/* -------------------------------------------------------------------------
+   3. The actual multi-column flow.
+      column-fill:auto packs each column full before starting the next,
+      instead of balancing them and leaving a ragged bottom edge.
+   ---------------------------------------------------------------------- */
+.print .markdown-preview-sizer {
+  column-count: var(--cs-cols);
+  column-gap: var(--cs-gap);
+  column-rule: var(--cs-rule);
+  column-fill: auto;
+  font-size: var(--cs-size) !important;
+  line-height: var(--cs-lead) !important;
+  text-align: justify;
+  hyphens: auto;
+  orphans: 2;
+  widows: 2;
+}
+
+.print .markdown-preview-sizer * {
+  line-height: var(--cs-lead) !important;
+}
+
+
+/* -------------------------------------------------------------------------
+   4. Squeeze the vertical space out of every block element.
+      This is where most of the page saving actually comes from — default
+      margins between paragraphs and equations are enormous at 6pt.
+   ---------------------------------------------------------------------- */
+.print p,
+.print ul,
+.print ol,
+.print blockquote,
+.print table,
+.print pre {
+  margin: 0 0 0.28em 0 !important;
+  padding: 0 !important;
+}
+
+.print li {
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+.print ul,
+.print ol {
+  padding-left: 1.1em !important;
+}
+
+.print li > p {
+  margin: 0 !important;
+  display: inline;   /* stops each bullet's text becoming its own block */
+}
+
+/* Compact bullet glyphs so they don't eat column width */
+.print ul > li::marker {
+  font-size: 0.8em;
+}
+
+
+/* -------------------------------------------------------------------------
+   5. Headings: small, tight, and never left stranded at a column bottom.
+   ---------------------------------------------------------------------- */
+.print h1,
+.print h2,
+.print h3,
+.print h4,
+.print h5,
+.print h6 {
+  margin: 0.5em 0 0.15em 0 !important;
+  padding: 0 !important;
+  line-height: 1.1 !important;
+  break-after: avoid-column;
+  break-inside: avoid;
+  page-break-after: avoid;
+  color: #000 !important;
+  font-family: inherit;
+}
+
+/* First heading in a column shouldn't push a blank gap above itself. */
+.print h1:first-child,
+.print h2:first-child,
+.print h3:first-child {
+  margin-top: 0 !important;
+}
+
+.print h1 { font-size: 1.45em !important; text-transform: uppercase; letter-spacing: 0.02em;
+             border-bottom: 0.8pt solid #000; }
+.print h2 { font-size: 1.2em  !important; background: #000; color: #fff !important;
+             padding: 0.12em 0.3em !important; }
+.print h3 { font-size: 1.05em !important; border-bottom: 0.3pt solid #666; }
+.print h4,
+.print h5,
+.print h6 { font-size: 1em !important; font-style: italic; }
+
+/* Keep a heading glued to the block that follows it. */
+.print h2 + *,
+.print h3 + *,
+.print h4 + * {
+  break-before: avoid-column;
+}
+
+
+/* -------------------------------------------------------------------------
+   6. Maths. MathJax display blocks are the single biggest space waster:
+      by default each one is a centred block with ~1em margin top and bottom.
+   ---------------------------------------------------------------------- */
+.print mjx-container {
+  font-size: 1.02em !important;   /* relative to the 6pt body */
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+.print mjx-container[display="true"] {
+  display: block !important;
+  margin: 0.12em 0 !important;
+  text-align: left !important;    /* centring wastes narrow-column width */
+  break-inside: avoid;
+  overflow-x: hidden;
+}
+
+.print mjx-container[display="true"] > mjx-math {
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+/* Long equations that overflow a narrow column: shrink rather than clip. */
+.print mjx-container[display="true"] mjx-math {
+  max-width: 100%;
+}
+
+
+/* -------------------------------------------------------------------------
+   7. Tables — hairline borders, no padding, never split across a column.
+   ---------------------------------------------------------------------- */
+.print table {
+  border-collapse: collapse !important;
+  width: 100% !important;
+  font-size: 0.92em !important;
+  break-inside: avoid;
+}
+
+.print th,
+.print td {
+  border: 0.3pt solid #999 !important;
+  padding: 0.1em 0.25em !important;
+  line-height: 1.05 !important;
+}
+
+.print th {
+  background: #e8e8e8 !important;
+  font-weight: bold;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+
+/* -------------------------------------------------------------------------
+   8. Images. 18 of them in this note, and they cost more page space than
+      anything else.
+
+      Default below: cap each one at 45mm tall so it fits a column.
+      If you need the page count down and the diagrams are not essential,
+      uncomment the HIDE ALL IMAGES block instead.
+   ---------------------------------------------------------------------- */
+.print img,
+.print .internal-embed img,
+.print svg {
+  display: block;
+  max-width: 100% !important;
+  max-height: 45mm !important;
+  width: auto !important;
+  height: auto !important;
+  margin: 0.15em auto !important;
+  break-inside: avoid;
+  filter: none !important;   /* cancels the image-hue-inverter snippet */
+}
+
+/* --- HIDE ALL IMAGES: delete the opening and closing comment marks ---
+.print img,
+.print .internal-embed,
+.print svg { display: none !important; }
+--- */
+
+
+/* -------------------------------------------------------------------------
+   9. Odds and ends.
+   ---------------------------------------------------------------------- */
+
+/* Horizontal rules: a hairline, not a 3em gap. */
+.print hr {
+  border: none !important;
+  border-top: 0.4pt solid #000 !important;
+  margin: 0.3em 0 !important;
+  height: 0 !important;
+}
+
+/* Callouts flattened to a left bar. */
+.print .callout {
+  border: none !important;
+  border-left: 1pt solid #000 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  padding: 0 0 0 0.35em !important;
+  margin: 0.2em 0 !important;
+  break-inside: avoid;
+}
+.print .callout-title {
+  padding: 0 !important;
+  font-size: 1em !important;
+  font-weight: bold;
+}
+.print .callout-icon,
+.print .callout-fold { display: none !important; }
+
+/* Code: monospace but not oversized. */
+.print code,
+.print pre {
+  font-size: 0.88em !important;
+  background: #f2f2f2 !important;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.print pre {
+  padding: 0.2em 0.3em !important;
+  white-space: pre-wrap;
+  word-break: break-word;
+  break-inside: avoid;
+}
+
+/* Links printed as plain black text — no blue, no underline, no URL. */
+.print a,
+.print a.internal-link,
+.print a.external-link {
+  color: #000 !important;
+  text-decoration: none !important;
+  background: none !important;
+}
+.print a.external-link::after { content: none !important; }
+
+/* Bold stays bold but doesn't get a heavier face that bleeds at 6pt. */
+.print strong { font-weight: 700; }
+
+/* Blockquotes: thin bar, no indent. */
+.print blockquote {
+  border-left: 0.8pt solid #666 !important;
+  padding-left: 0.35em !important;
+  margin-left: 0 !important;
+  font-style: normal;
+}
+
+
+/* -------------------------------------------------------------------------
+   10. Force a column break before each weekly section, if you want the
+       sheet organised by topic rather than packed solid.
+       Costs page space. Uncomment to use.
+   ---------------------------------------------------------------------- */
+/*
+.print h2 { break-before: column; }
+.print h2:first-of-type { break-before: auto; }
+*/

@@ -1,0 +1,49 @@
+/*
+Body text to pure white in dark mode. (Explicitly requested 2026-08-12.)
+
+Why this is needed:
+  Minimal's true-black style (.theme-dark.minimal-dark-black, set by the
+  Minimal Theme Settings plugin as darkStyle) anchors its text ladder to
+  pure black and caps the top rung at 75% lightness:
+
+      --tx1: hsl(base-h, base-s, calc(var(--base-d) + 75%))   -> #bfbfbf
+      --tx2: ... + 50%                                        -> #808080
+      --tx3: ... + 25%                                        -> #404040
+
+  With --base-h:0 / --base-s:0% that is a flat #bfbfbf, and --text-normal
+  is var(--tx1). Verified by sampling the rendered glyph cores: they were
+  exactly rgb(191,191,191) on an rgb(0,0,0) background. That is why
+  Obsidian read as dimmer than every other app on this machine.
+
+  That rule sits *after* .theme-dark.minimal-default-dark in theme.css at
+  equal specificity (0,2,0), so it is the one that wins - the darkScheme
+  setting is not what controls this.
+
+Why set --text-normal rather than --tx1:
+  A snippet's `.theme-dark` is specificity (0,1,0) and would LOSE to the
+  theme's (0,2,0) `.theme-dark.minimal-dark-black` if it targeted --tx1.
+  But the theme maps `--text-normal:var(--tx1)` at `body` (0,0,1), so
+  overriding the semantic token wins cleanly and stays correct even if the
+  Minimal style/scheme is changed later.
+
+Relationship to coloured-text.css:
+  That snippet does the opposite - it dims body text to #A0A0A0 on
+  OLED-friendliness grounds. It is currently DISABLED, and this file
+  supersedes it. Enabling both at once is contradictory: whichever loads
+  later wins, which is fragile. Keep exactly one of the two enabled.
+
+Knock-on effects (intentional):
+  - Headings use --h1..--h6-color from coloured-headings.css - untouched.
+  - Callout body text defers to var(--text-normal) - follows this.
+  - Blockquote text inherits --text-normal; its ">" marks use --text-muted.
+  - Links, accent and code use --link-color/--accent/--code-normal - untouched.
+
+The muted/faint rungs are lifted so the hierarchy gap survives the brighter
+normal instead of collapsing into it.
+*/
+
+.theme-dark {
+    --text-normal: #ffffff; /* was #bfbfbf (75%) */
+    --text-muted:  #b3b3b3; /* was #808080 (50%) */
+    --text-faint:  #666666; /* was #404040 (25%) */
+}

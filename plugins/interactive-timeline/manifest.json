@@ -1,0 +1,10 @@
+{
+  "id": "interactive-timeline",
+  "name": "Interactive Timeline",
+  "version": "0.1.0",
+  "minAppVersion": "1.4.0",
+  "description": "Renders a ```timeline code block as a horizontally scrollable month timeline of achievements.",
+  "author": "senti0726",
+  "authorUrl": "https://github.com/senti0726/obsidian-tweaks",
+  "isDesktopOnly": false
+}

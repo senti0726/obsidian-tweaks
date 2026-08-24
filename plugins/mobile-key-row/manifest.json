@@ -1,0 +1,10 @@
+{
+  "id": "mobile-key-row",
+  "name": "Mobile Key Row",
+  "version": "0.1.0",
+  "minAppVersion": "1.4.0",
+  "description": "A Termux-style extra-key row above the on-screen keyboard: Esc, Tab, arrows and sticky Ctrl/Shift/Alt, so vim mode is usable on Android without leaving Gboard.",
+  "author": "senti0726",
+  "authorUrl": "https://github.com/senti0726/obsidian-tweaks",
+  "isDesktopOnly": false
+}

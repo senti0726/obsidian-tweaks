@@ -1,0 +1,103 @@
+/*
+WhatsApp-style timestamps: a greyed-out HH:mm pinned to the bottom-right corner
+of the line, in Live Preview only. Added 2026-08-20 for habit tracking.
+
+The markup is a plain inline span, written by the Templater template
+`Templater-templates/Timestamp.md` on `Alt+L`:
+
+    <span class="ts">11:01</span> Alright devotion time. What book today?
+
+Why an HTML span and not `11:01` or ==11:01==:
+  CSS cannot select an element by the text inside it, so the timestamp has to
+  arrive already wearing a hook. Inline code and highlights are hooks that are
+  already spoken for - styling every <code> or every <mark> in the vault to
+  float right would be a disaster. A dedicated class costs one tag and touches
+  nothing else. The hotkey types it, so it is never typed by hand.
+
+Why the mode scoping is what it is:
+  Live Preview   .markdown-source-view.is-live-preview  <- the only styled one
+  Source mode    .markdown-source-view:not(.is-live-preview)
+  Reading mode   .markdown-reading-view
+
+  Source mode never renders inline HTML at all, so it shows the raw tag with no
+  help from this file. Reading mode DOES render the span, so it would inherit
+  any unscoped rule - hence every selector below is anchored to
+  .is-live-preview, and reading mode is left showing a plain inline "11:01".
+
+Why absolute and not float (changed 2026-08-20, this is the whole point):
+  `float: right` puts the stamp on the visual line where it OCCURS. The natural
+  way to log is to hit Alt+L first and then write, which puts the tag at the
+  START of the line - so on a paragraph that wraps, the float landed at the top
+  right, level with the first line, with three lines of text below it. Absolute
+  positioning against the .cm-line box ignores where the tag sits in the source
+  and pins it to the bottom right corner, which is the last visual line. Stamp
+  first or stamp last, it now lands in the same place.
+
+Why the gutter is padding on the line:
+  An absolutely positioned box is out of flow, so text would happily run
+  underneath it. --ts-gutter is reserved as padding-right on the whole line, so
+  every wrapped row stops short of the stamp and collision is impossible.
+
+  The first attempt was an empty inline-block ::after at the end of the line,
+  on the theory that it would only push the tail down when the tail actually
+  reached the gutter, leaving the earlier rows full width. It does not work:
+  Chromium allows a line break immediately before an atomic inline, so instead
+  of shoving the tail onto the next row the spacer went to the next row alone,
+  which grew the paragraph by a blank line and dropped the stamp onto it. The
+  cheap, dumb padding has no such failure mode.
+
+  `right: 0` still puts the stamp at the far right edge, because an absolutely
+  positioned box resolves against its ancestor's PADDING box - the padding
+  shortens the text, not the stamp's travel.
+
+Known and intended: putting the cursor on the line un-renders the span back to
+raw HTML, and the stamp drops back inline while you edit. That is CodeMirror
+showing you the source of the line you are editing, the same as it does for
+links and bold - not this snippet failing.
+*/
+
+/* --- placement: bottom-right corner of the wrapped line ----------------- */
+
+.markdown-source-view.is-live-preview .cm-line:has(.ts) {
+    --ts-gutter: 3em;     /* room for HH:mm; widen to ~4em if you add seconds */
+    position: relative;   /* the box the stamp is pinned to */
+    padding-right: var(--ts-gutter);
+}
+
+.markdown-source-view.is-live-preview .cm-line .ts {
+    position: absolute;
+    right: 0;
+    bottom: 0.45em;       /* sit on the last baseline, not under the descenders */
+}
+
+/* The one space you type after </span> stays in the flow, so a line stamped at
+   the START begins one space right of an unstamped line - a first-line indent,
+   in effect. It is deliberately NOT compensated here. CSS cannot tell "the
+   stamp is the first thing on this line" from "the stamp is the last thing on
+   a line whose text happens to be one text node": text nodes are invisible to
+   :nth-child, and CodeMirror pads widgets with its own zero-width buffer
+   spans, so every selector that looked like it would work matched the wrong
+   lines too. Type straight after Alt+L, with no space, if you want it flush -
+   the stamp is out of flow, so the text still starts at the margin. */
+
+/* --- appearance: quiet, monospaced, non-competing ----------------------- */
+
+.markdown-source-view.is-live-preview .ts {
+    color: var(--text-faint);              /* #666 here, via text-brightness.css */
+    font-family: var(--font-monospace);
+    font-size: 0.65em;
+    font-style: normal;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;    /* digits stop jittering as time ticks */
+    line-height: 1;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+}
+
+/* A stamp inside a finished task shouldn't get the strikethrough or the fade
+   the theme puts on completed task text - it is a record, not part of the
+   sentence. */
+.markdown-source-view.is-live-preview .cm-line .ts {
+    text-decoration: none;
+    opacity: 1;
+}
